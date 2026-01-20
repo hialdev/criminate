@@ -435,3 +435,29 @@ func (h *UserHandler) AssignRole(c *fiber.Ctx) error {
 
 	return utils.RespApi(c, "ok", "User "+userName+" sekarang memiliiki Role "+role.Name, user)
 }
+
+// GetMyPermissions returns permissions for the authenticated user
+func (h *UserHandler) GetMyPermissions(c *fiber.Ctx) error {
+	userID := c.Locals("user_id")
+	if userID == nil {
+		return utils.RespApi(c, "unauthorized", "User tidak terautentikasi", nil)
+	}
+
+	var user models.User
+	if err := h.DB.Preload("Role.Permissions").First(&user, "id = ?", userID.(string)).Error; err != nil {
+		return utils.RespApi(c, "ise", "Gagal mengambil user", err.Error())
+	}
+
+	var permissions []string
+	if user.RoleID != nil && user.Role.ID.String() != "" {
+		for _, p := range user.Role.Permissions {
+			if p.Name != "" {
+				permissions = append(permissions, p.Name)
+			}
+		}
+	}
+
+	return utils.RespApi(c, "ok", "Permissions berhasil diambil", fiber.Map{
+		"permissions": permissions,
+	})
+}

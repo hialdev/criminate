@@ -33,7 +33,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 		return utils.RespApi(c, "bad", "Input tidak valid", err.Error())
 	}
 
-	accessToken, refreshToken, user, permissions, err := h.Service.Login(input.Login, input.Code, input.Purpose)
+	accessToken, refreshToken, user, err := h.Service.Login(input.Login, input.Code, input.Purpose)
 	if err != nil {
 		return utils.RespApi(c, "perm", "Login gagal", err.Error())
 	}
@@ -88,8 +88,7 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 
 	// Respons tetap kirim data user (untuk client jika perlu)
 	return utils.RespApi(c, "ok", "Login berhasil", fiber.Map{
-		"user":        user,
-		"permissions": permissions,
+		"user": user,
 		// accessToken TIDAK dikirim di body → lebih aman
 	})
 }
@@ -187,7 +186,6 @@ func (h *AuthHandler) RefreshToken(c *fiber.Ctx) error {
 	return utils.RespApi(c, "ok", "Berhasil memperbarui token", fiber.Map{
 		"user":         fmap["user"],
 		"access_token": accessToken,
-		"permissions":  fmap["permissions"],
 	})
 }
 

@@ -55,12 +55,6 @@ func JWTProtected() fiber.Handler {
 		fmt.Printf("✅ User ID: %s\n", userID)
 
 		// Simpan ke locals
-		if perms, exists := claims["permissions"]; exists {
-			fmt.Printf("✅ Permissions in token: %+v (type: %T)\n", perms, perms)
-			c.Locals("permissions", perms)
-		} else {
-			c.Locals("permissions", []interface{}{})
-		}
 
 		c.Locals("user", token)
 		c.Locals("user_id", claims["user_id"])

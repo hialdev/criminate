@@ -69,6 +69,10 @@ func SetupAuthRoutes(app *fiber.App, db *gorm.DB) {
 
 	// -------------- Access Control list Routes
 	userHandler := handlers.NewUserHandler(db)
+
+	// User Permission Route - must be before user routes to avoid conflict
+	api.Get("/me/permissions", middlewares.JWTProtected(), userHandler.GetMyPermissions)
+
 	usr := api.Group("/users")
 	usr.Use(middlewares.JWTProtected())
 	usr.Get("/", userHandler.GetUsers)

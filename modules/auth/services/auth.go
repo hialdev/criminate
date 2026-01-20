@@ -30,17 +30,6 @@ func NewAuthService(db *gorm.DB) *AuthService {
 //---------------------------------------------------------------------------------------------------- Utilities
 
 // generate token
-func generateTokenWithPermissions(userID string, typeToken string, expiry time.Duration, permissions []string) (string, error) {
-	claims := jwt.MapClaims{
-		"user_id":     userID,
-		"type":        typeToken,
-		"permissions": permissions,
-		"exp":         time.Now().Add(expiry).Unix(),
-	}
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString([]byte(os.Getenv("APP_SECRET")))
-}
-
 func generateToken(userID string, typeToken string, expiry time.Duration) (string, error) {
 	claims := jwt.MapClaims{
 		"user_id": userID,
@@ -79,19 +68,19 @@ func (s *AuthService) GetUserPermissions(userID string) ([]string, error) {
 //------------- Base Auth -----------------
 //-------------------------------------------
 
-func (s *AuthService) Login(login, code, purpose string) (string, string, models.User, []string, error) {
+func (s *AuthService) Login(login, code, purpose string) (string, string, models.User, error) {
 	var otp models.Otp
 	if err := s.DB.
 		Where("LOWER(code) = ?", strings.ToLower(code)).
 		Where("purpose = ?", purpose).
 		Order("created_at desc").
 		First(&otp).Error; err != nil {
-		return "", "", models.User{}, nil, errors.New("OTP tidak valid")
+		return "", "", models.User{}, errors.New("OTP tidak valid")
 	}
 
 	// cek expired
 	if otp.ExpiredAt.Before(time.Now()) {
-		return "", "", models.User{}, nil, errors.New("OTP expired")
+		return "", "", models.User{}, errors.New("OTP expired")
 	}
 
 	var user models.User
@@ -99,15 +88,10 @@ func (s *AuthService) Login(login, code, purpose string) (string, string, models
 	if err := s.DB.Preload("Role").
 		Where("username = ? OR phone = ? OR email = ?", login, otp.Phone, login).
 		First(&user).Error; err != nil {
-		return "", "", models.User{}, nil, errors.New("user tidak ditemukan")
+		return "", "", models.User{}, errors.New("user tidak ditemukan")
 	}
 
-	permissions, err := s.GetUserPermissions(user.ID.String())
-	if err != nil {
-		return "", "", models.User{}, nil, err
-	}
-
-	accessToken, _ := generateTokenWithPermissions(user.ID.String(), "access", time.Hour, permissions)
+	accessToken, _ := generateToken(user.ID.String(), "access", time.Hour)
 	refreshToken, _ := generateToken(user.ID.String(), "refresh", time.Hour*24*7)
 
 	// simpan refresh token
@@ -116,7 +100,7 @@ func (s *AuthService) Login(login, code, purpose string) (string, string, models
 	// bersihkan otp
 	_ = s.DB.Delete(&models.Otp{}, "phone = ? OR email = ?", otp.Phone, otp.Email).Error
 
-	return accessToken, refreshToken, user, permissions, nil
+	return accessToken, refreshToken, user, nil
 }
 
 func (s *AuthService) Register(phone, countryCode, name, username, email string, isEmail bool) (models.User, error) {
@@ -345,20 +329,13 @@ func (s *AuthService) CheckAccessToken(c *fiber.Ctx) (fiber.Map, error) {
 		return nil, errors.New("token bukan access token")
 	}
 
-	// ✅ Simpan langsung ke Locals — biarkan middleware ACL yang handle
-	if claims["permissions"] != nil {
-		c.Locals("permissions", claims["permissions"])
-	} else {
-		c.Locals("permissions", []string{})
-	}
-
+	// Set user context for downstream middleware/handlers
 	c.Locals("user_id", claims["user_id"])
 	c.Locals("user", token)
 
-	// ✅ Return data untuk keperluan debugging/frontend jika perlu
+	// Return user data
 	return fiber.Map{
-		"user_id":     claims["user_id"],
-		"permissions": claims["permissions"], // return as-is
+		"user_id": claims["user_id"],
 	}, nil
 }
 
@@ -413,20 +390,13 @@ func (s *AuthService) RefreshToken(c *fiber.Ctx) (fiber.Map, error) {
 
 	fmt.Println("DEBUG: Token validation successful, generating new tokens")
 
-	// Get fresh permissions for the user
-	permissions, err := s.GetUserPermissions(userID)
-	if err != nil {
-		return nil, err
-	}
-
-	// Generate access token baru dengan permissions terbaru
-	newAccessToken, _ := generateTokenWithPermissions(userID, "access", time.Hour, permissions)
+	// Generate access token baru
+	newAccessToken, _ := generateToken(userID, "access", time.Hour)
 
 	return fiber.Map{
 		"access_token":  newAccessToken,
 		"refresh_token": refreshToken,
 		"user_id":       userID,
-		"permissions":   permissions,
 	}, nil
 }
 
