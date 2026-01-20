@@ -301,7 +301,7 @@ export function generateForecastPDF(data: ForecastData, filters: any, options: F
    doc.setFontSize(8);
    doc.setFont('helvetica', 'italic');
    doc.setTextColor(100);
-   doc.text('Dibuat oleh AL (https://instagram.com/hiamalif)', pageWidth / 2, footerY2, {
+   doc.text('Dibuat oleh Sistem Prediksi Kriminal powered by Zeettt', pageWidth / 2, footerY2, {
       align: 'center',
    });
 

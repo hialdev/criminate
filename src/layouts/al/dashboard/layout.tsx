@@ -16,6 +16,7 @@ import { iconButtonClasses } from '@mui/material/IconButton';
 
 import { _notifications } from 'src/_mock';
 import useSettingStore from 'src/stores/setting';
+import useUserPermissionStore from 'src/stores/user-permission';
 import { VerticalDivider } from 'src/layouts/dashboard';
 import { NavMobile } from 'src/layouts/dashboard/nav-mobile';
 import { NavVertical } from 'src/layouts/dashboard/nav-vertical';
@@ -61,24 +62,26 @@ export function DashboardLayout({
    const theme = useTheme();
 
    const { user } = useMockedUser();
-   
+
    const settings = useSettingsContext();
    const settingStore = useSettingStore();
-   
+
    const navVars = dashboardNavColorVars(theme, settings.state.navColor, settings.state.navLayout);
-   
+
    const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
-   
+
    const navData = slotProps?.nav?.data || dashboardNavData;
-   
+
    const isNavMini = settings.state.navLayout === 'mini';
    const isNavHorizontal = settings.state.navLayout === 'horizontal';
    const isNavVertical = isNavMini || settings.state.navLayout === 'vertical';
-   
+
    const canDisplayItemByRole = (allowedRoles: NavItemProps['allowedRoles']): boolean =>
       !allowedRoles?.includes(user?.role);
-   
+
    const [logoUrl, setLogoUrl] = useState<string>('');
+   const permissionStore = useUserPermissionStore();
+
    useEffect(() => {
       const fetchLogo = async () => {
          const logoFetch = await settingStore.getKey('dash.logo');
@@ -89,6 +92,9 @@ export function DashboardLayout({
       };
 
       fetchLogo();
+
+      // Fetch user permissions
+      permissionStore.fetchPermissions();
    }, []);
 
    const renderHeader = () => {
@@ -148,11 +154,11 @@ export function DashboardLayout({
                   // />
 
                   <Image
-                     src={logoUrl || process.env.NEXT_PUBLIC_APP_URL+'/logo/Zeettt.com.svg'}
+                     src={logoUrl || process.env.NEXT_PUBLIC_APP_URL + '/logo/Zeettt.com.svg'}
                      alt="Dashboard Logo"
                      width={120}
                      height={40}
-                     style={{width:"100%", objectFit:"contain", objectPosition:"left"}}
+                     style={{ width: '100%', objectFit: 'contain', objectPosition: 'left' }}
                   />
                )}
 

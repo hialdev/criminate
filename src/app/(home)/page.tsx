@@ -8,9 +8,9 @@ import { paths } from 'src/routes/al/paths';
 // ----------------------------------------------------------------------
 
 export const metadata: Metadata = {
-  title: 'RKG Tour and Travel Dashbaord',
+  title: 'Sistem Prediksi Kriminal Dashbaord',
   description:
-    'This is an Admin Dashsboard for RKG Tour and Travel, manage all contents of official sites and web apps',
+    'This is an Admin Dashsboard for Sistem Prediksi Kriminal, manage all contents of official sites and web apps',
 };
 
 export default function Page() {
